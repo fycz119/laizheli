@@ -1,0 +1,1 @@
+export default defineRSSSource("https://openai.com/news/rss.xml")

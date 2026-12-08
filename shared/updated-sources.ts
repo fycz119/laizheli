@@ -1,7 +1,10 @@
 export const updatedSourceIds = [
-  "wallstreetcn-quick",
-  "wallstreetcn-news",
-  "wallstreetcn-hot",
-  "aihot",
-  "kaopu",
+  "reddit-localllama",
+  "reddit-machinelearning",
+  "reddit-artificial",
+  "reddit-openai",
+  "reddit-singularity",
+  "reddit-stablediffusion",
+  "kr36",
+  "qbitai",
 ] as const

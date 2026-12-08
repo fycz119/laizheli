@@ -4,20 +4,14 @@ import { updatedSourceIds as _updatedSourceIds } from "./updated-sources"
 import type { ColumnID, HiddenColumnID, Metadata, SourceID } from "./types"
 
 export const columns = {
-  china: {
-    zh: "国内",
+  ainews: {
+    zh: "AI 新闻",
   },
-  world: {
-    zh: "国际",
+  community: {
+    zh: "社区热议",
   },
-  tech: {
-    zh: "科技",
-  },
-  finance: {
-    zh: "财经",
-  },
-  sports: {
-    zh: "体育",
+  indie: {
+    zh: "独立项目",
   },
   focus: {
     zh: "关注",

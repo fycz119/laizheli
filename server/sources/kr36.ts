@@ -1,0 +1,1 @@
+export default defineRSSHubSource("/36kr/newsflashes")

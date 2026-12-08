@@ -1,0 +1,1 @@
+export default defineRSSSource("https://techcrunch.com/category/artificial-intelligence/feed/")

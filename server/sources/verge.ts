@@ -1,0 +1,1 @@
+export default defineRSSSource("https://www.theverge.com/rss/ai-artificial-intelligence/index.xml")

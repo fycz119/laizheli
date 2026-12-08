@@ -1,0 +1,1 @@
+export default defineRSSSource("https://blog.google/technology/ai/rss/")
