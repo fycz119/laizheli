@@ -1,11 +1,17 @@
 import { createFileRoute, Link } from "@tanstack/react-router"
 import { useTitle } from "react-use"
 
+interface DeepDiveItem {
+  point: string
+  detail: string
+}
+
 interface SummaryData {
   status?: string
   tldr?: string
   points?: string[]
   impact?: string
+  deepdive?: DeepDiveItem[]
   based_on?: string
   article?: string
   created?: number
@@ -148,6 +154,26 @@ function DetailComponent() {
                 <span className="font-bold">为什么重要：</span>
                 {data.impact}
               </p>
+            )}
+
+            {!!data.deepdive?.length && (
+              <div className="mt-5">
+                <p className="flex items-center gap-1.5 font-bold text-sm mb-2">
+                  <span className="i-ph:books-duotone color-primary" />
+                  重难点讲解
+                </p>
+                <div className="flex flex-col gap-2">
+                  {data.deepdive.map((d, i) => (
+                    <div key={i} className="rounded-xl border border-neutral-400/20 bg-base/60 p-3">
+                      <p className="text-sm font-bold">
+                        <span className="op-40 mr-1">{i + 1}.</span>
+                        {d.point}
+                      </p>
+                      <p className="text-sm op-75 mt-1 leading-relaxed">{d.detail}</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
             )}
           </div>
         )}

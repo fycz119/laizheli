@@ -6,9 +6,17 @@ import process from "node:process"
 // 总结存储：宿主机 /opt/newsnow-data 挂载目录下的按 URL 哈希键控 JSON 文件
 // 写入方为宿主机 systemd worker（trafilatura + kilo），本服务只读结果、投递任务
 const SUMMARY_BASE = process.env.DIGEST_DIR || "/usr/app/digest-data"
+// 必须与 summary_worker.py 的 SCHEMA_VERSION 保持一致：
+// 旧版本缓存缺少新字段（如重难点讲解），判定过期后由前端重新触发懒生成
+const SUMMARY_VERSION = 2
 
 export function summaryKey(url: string) {
   return createHash("sha1").update(url).digest("hex").slice(0, 20)
+}
+
+// 已生成且结构是最新版本
+export function isCurrentSummary(s: any) {
+  return s?.status === "ready" && Number(s?.version ?? 1) >= SUMMARY_VERSION
 }
 
 export function isValidNewsURL(url: string) {

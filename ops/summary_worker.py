@@ -24,6 +24,8 @@ KILO_TIMEOUT = 300
 MAX_HTML = 3 * 1024 * 1024
 PROMPT_ARTICLE_CHARS = 6000
 STORE_ARTICLE_CHARS = 4000
+# 总结结构版本：库里版本低于此值时，接口判定为过期并触发重新生成
+SCHEMA_VERSION = 2
 
 PROMPT_TMPL = """你是一名 AI 行业资深编辑。请阅读下面这篇资讯，用简体中文输出一份结构化总结。
 
@@ -34,8 +36,13 @@ PROMPT_TMPL = """你是一名 AI 行业资深编辑。请阅读下面这篇资�
 {body}
 
 只输出一个 JSON 对象，不要输出任何其他文字或 markdown 代码块，格式：
-{{"tldr": "一句话概述，不超过60字", "points": ["要点1，不超过50字", "要点2", "要点3"], "impact": "对行业/开发者的影响或为什么重要，不超过80字"}}
-points 给 3-5 条，覆盖核心事实（谁、做了什么、关键数字/版本/价格等）。"""
+{{"tldr": "一句话概述，不超过60字", "points": ["要点1，不超过50字", "要点2", "要点3"], "impact": "对行业/开发者的影响或为什么重要，不超过80字", "deepdive": [{{"point": "概念或难点名称，不超过16字", "detail": "通俗讲解，不超过100字"}}]}}
+
+要求：
+- points 给 3-5 条，覆盖核心事实（谁、做了什么、关键数字/版本/价格等）。
+- deepdive 给 3-4 条「重难点讲解」：挑出普通读者可能看不懂的关键概念、技术术语、型号/基准名、行业背景或隐含前提，用大白话讲清「它是什么、为什么重要或难在哪」。
+- deepdive 不要复述 points 里已经说清的事实，要补充理解所需的知识。
+- 如果正文信息不足以支撑某条讲解，就少给几条，不要凭空编造。"""
 
 
 def log(msg):
@@ -90,9 +97,18 @@ def parse_summary(text):
     tldr = str(d.get("tldr") or "").strip()
     points = [str(p).strip() for p in (d.get("points") or []) if str(p).strip()][:5]
     impact = str(d.get("impact") or "").strip()
+    deepdive = []
+    for x in (d.get("deepdive") or [])[:4]:
+        if isinstance(x, dict):
+            point = str(x.get("point") or "").strip()
+            detail = str(x.get("detail") or "").strip()
+        else:  # 兼容模型输出成 "名称：讲解" 字符串
+            point, _, detail = str(x).strip().partition("：")
+        if point and detail:
+            deepdive.append({"point": point[:40], "detail": detail[:300]})
     if not tldr and not points:
         raise ValueError("empty summary fields")
-    return tldr, points, impact
+    return tldr, points, impact, deepdive
 
 
 def write_result(key, data):
@@ -120,18 +136,19 @@ def process(job):
         body_label = "正文："
         body = article[:PROMPT_ARTICLE_CHARS]
     prompt = PROMPT_TMPL.format(title=title, source=source, url=url, body_label=body_label, body=body)
-    tldr, points, impact = parse_summary(run_kilo(prompt))
+    tldr, points, impact, deepdive = parse_summary(run_kilo(prompt))
     write_result(key, {
         "status": "ready",
+        "version": SCHEMA_VERSION,
         "url": url, "title": title, "source": source,
-        "tldr": tldr, "points": points, "impact": impact,
+        "tldr": tldr, "points": points, "impact": impact, "deepdive": deepdive,
         "based_on": based_on,
         "article": article[:STORE_ARTICLE_CHARS] if based_on == "article" else "",
         "created": int(time.time() * 1000),
         "model": "kilo-auto/free",
         "elapsed": round(time.time() - t0, 1),
     })
-    log(f"[{key}] ready ({based_on}, {round(time.time() - t0, 1)}s): {tldr[:50]}")
+    log(f"[{key}] ready v{SCHEMA_VERSION} ({based_on}, {round(time.time() - t0, 1)}s, deepdive={len(deepdive)}): {tldr[:50]}")
 
 
 def cleanup():
