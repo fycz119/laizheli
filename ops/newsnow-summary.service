@@ -1,0 +1,13 @@
+[Unit]
+Description=NewsNow AI summary worker (trafilatura + kilo)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+ExecStart=/opt/newsnow-data/venv/bin/python /opt/newsnow-data/summary_worker.py
+Restart=always
+RestartSec=3
+Nice=5
+
+[Install]
+WantedBy=multi-user.target

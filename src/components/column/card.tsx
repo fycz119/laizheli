@@ -1,8 +1,9 @@
 import type { NewsItem, SourceID, SourceResponse } from "@shared/types"
 import { useQuery } from "@tanstack/react-query"
+import { Link } from "@tanstack/react-router"
 import { AnimatePresence, motion, useInView } from "framer-motion"
-import { useWindowSize } from "react-use"
 import { forwardRef, useImperativeHandle } from "react"
+import { createPortal } from "react-dom"
 import { OverlayScrollbar } from "../common/overlay-scrollbar"
 import { safeParseString } from "~/utils"
 
@@ -163,7 +164,7 @@ function NewsCard({ id, setHandleRef }: NewsCardProps) {
         defer
       >
         <div className={$("transition-opacity-500", isFetching && "op-20")}>
-          {!!data?.items?.length && (sources[id].type === "hottest" ? <NewsListHot items={data.items} /> : <NewsListTimeLine items={data.items} />)}
+          {!!data?.items?.length && (sources[id].type === "hottest" ? <NewsListHot items={data.items} sourceId={id} /> : <NewsListTimeLine items={data.items} sourceId={id} />)}
         </div>
       </OverlayScrollbar>
     </>
@@ -226,16 +227,72 @@ function NewsUpdatedTime({ date }: { date: string | number }) {
   const relativeTime = useRelativeTime(date)
   return <>{relativeTime}</>
 }
-function NewsListHot({ items }: { items: NewsItem[] }) {
-  const { width } = useWindowSize()
+// 新闻条目统一入口：点击进入详情页（懒汉式触发 AI 总结）；
+// 悬停/聚焦时若已有 AI 总结则显示悬浮框，否则回退到原有 hover 文案
+function NewsItemLink({ item, sourceId, className, children }: {
+  item: NewsItem
+  sourceId: SourceID
+  className?: string
+  children: React.ReactNode
+}) {
+  const { ref, pos, ai, show, hide } = useSummaryTip(item)
+  const tipText = ai ? "" : item.extra?.hover
+  return (
+    <>
+      <Link
+        ref={ref}
+        to="/detail"
+        search={{ url: item.url, title: item.title, source: sourceId }}
+        className={className}
+        onMouseEnter={show}
+        onMouseLeave={hide}
+        onFocus={show}
+        onBlur={hide}
+      >
+        {children}
+        <span
+          className={$(
+            "ml-1 px-1 rounded text-[10px] align-middle whitespace-nowrap",
+            ai ? "bg-green-500/15 text-green-600 dark:text-green-400" : "bg-primary/10 color-primary",
+          )}
+        >
+          {ai ? "AI✓" : "AI"}
+        </span>
+      </Link>
+      {pos && (ai || tipText) && createPortal(
+        <div
+          className="fixed z-999 w-90 max-w-[calc(100vw-16px)] rounded-xl bg-base shadow-lg border border-neutral-400/30 p-3 text-xs pointer-events-none"
+          style={{ left: pos.x, top: pos.y, transform: pos.above ? "translateY(-100%)" : undefined }}
+        >
+          {ai
+            ? (
+                <div className="flex flex-col gap-1">
+                  <span className="font-bold text-sm">{ai.tldr}</span>
+                  {(ai.points ?? []).slice(0, 3).map((p: string, i: number) => (
+                    <span key={i} className="op-80">
+                      ·
+                      {p}
+                    </span>
+                  ))}
+                  <span className="op-50 mt-1">点击查看完整 AI 总结</span>
+                </div>
+              )
+            : <div className="whitespace-pre-line op-80">{tipText}</div>}
+        </div>,
+        document.body,
+      )}
+    </>
+  )
+}
+
+function NewsListHot({ items, sourceId }: { items: NewsItem[], sourceId: SourceID }) {
   return (
     <ol className="flex flex-col gap-2">
       {items?.map((item, i) => (
-        <a
-          href={width < 768 ? item.mobileUrl || item.url : item.url}
-          target="_blank"
+        <NewsItemLink
           key={item.id}
-          title={item.extra?.hover}
+          item={item}
+          sourceId={sourceId}
           className={$(
             "flex gap-2 items-center items-stretch relative cursor-pointer [&_*]:cursor-pointer transition-all",
             "hover:bg-neutral-400/10 rounded-md pr-1 visited:(text-neutral-400)",
@@ -253,14 +310,13 @@ function NewsListHot({ items }: { items: NewsItem[] }) {
               <ExtraInfo item={item} />
             </span>
           </span>
-        </a>
+        </NewsItemLink>
       ))}
     </ol>
   )
 }
 
-function NewsListTimeLine({ items }: { items: NewsItem[] }) {
-  const { width } = useWindowSize()
+function NewsListTimeLine({ items, sourceId }: { items: NewsItem[], sourceId: SourceID }) {
   return (
     <ol className="border-s border-neutral-400/50 flex flex-col ml-1">
       {items?.map(item => (
@@ -274,18 +330,16 @@ function NewsListTimeLine({ items }: { items: NewsItem[] }) {
               <ExtraInfo item={item} />
             </span>
           </span>
-          <a
+          <NewsItemLink
+            item={item}
+            sourceId={sourceId}
             className={$(
               "ml-2 px-1 hover:bg-neutral-400/10 rounded-md visited:(text-neutral-400/80)",
               "cursor-pointer [&_*]:cursor-pointer transition-all",
             )}
-            href={width < 768 ? item.mobileUrl || item.url : item.url}
-            title={item.extra?.hover}
-            target="_blank"
-            rel="noopener noreferrer"
           >
             {item.title}
-          </a>
+          </NewsItemLink>
         </li>
       ))}
     </ol>

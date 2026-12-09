@@ -10,6 +10,7 @@ services:
       - '127.0.0.1:4444:4444'
     volumes:
       - newsnow_data:/usr/app/.data
+      - /opt/newsnow-data:/usr/app/digest-data:rw
     environment:
       - HOST=0.0.0.0
       - PORT=4444

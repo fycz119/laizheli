@@ -13,6 +13,16 @@ const Time = {
 }
 
 export const originSources = {
+  "digest": {
+    name: "今日精选",
+    title: "AI 评分榜",
+    type: "hottest",
+    column: "digest",
+    color: "amber",
+    interval: Time.Fast,
+    home: "https://laizheli.cloud",
+    desc: "每小时 AI 从当日全部资讯中挑选 Top10，按加权总分排序：影响力35% · 新颖20% · 热度20% · 可信15% · 实用10%",
+  },
   "kr36": {
     name: "36氪",
     title: "快讯",
