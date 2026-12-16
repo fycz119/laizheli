@@ -69,6 +69,7 @@ export function Header() {
         </span>
       </span>
       <span className="justify-self-end flex gap-2 items-center text-xl text-primary-600 dark:text-primary">
+        <Link to="/sensing" title="Sensing 情报" className="i-ph:radar-duotone btn" />
         <GoTop />
         <Refresh />
         <Github />

@@ -56,3 +56,21 @@ button:disabled {
 .grabbing * {
   cursor: grabbing;
 }
+.sensing-markdown h2 {
+  --at-apply: text-lg font-bold mt-4 mb-2;
+}
+.sensing-markdown h3 {
+  --at-apply: text-base font-bold mt-3 mb-1.5;
+}
+.sensing-markdown p {
+  --at-apply: my-2 op-85;
+}
+.sensing-markdown ul {
+  --at-apply: list-disc pl-5 my-2 flex flex-col gap-1;
+}
+.sensing-markdown code {
+  --at-apply: px-1 py-0.5 rounded bg-neutral-400/15 text-xs;
+}
+.sensing-markdown a {
+  --at-apply: color-primary hover:underline;
+}
