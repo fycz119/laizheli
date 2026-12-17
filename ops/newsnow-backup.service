@@ -1,0 +1,13 @@
+[Unit]
+Description=NewsNow backup (data, source, SQLite volume, config)
+After=network-online.target docker.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+EnvironmentFile=-/etc/newsnow-ops.env
+ExecStart=/opt/newsnow/ops/newsnow-backup.sh
+TimeoutStartSec=1800
+Nice=10
+IOSchedulingClass=best-effort
+IOSchedulingPriority=7

@@ -1,0 +1,11 @@
+[Unit]
+Description=NewsNow production health monitoring
+After=network-online.target docker.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+EnvironmentFile=-/etc/newsnow-ops.env
+ExecStart=/opt/newsnow/ops/newsnow-monitoring.sh
+TimeoutStartSec=120
+Nice=5
