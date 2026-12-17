@@ -168,6 +168,10 @@ def _registry_paths():
     return [
         os.path.join(here, "..", "shared", "sources.json"),
         os.path.join(here, "..", "shared", "pre-sources.ts"),
+        # The host worker often runs from /opt/newsnow-data, where ../shared
+        # resolves to /opt/shared. Keep the production registry path explicit.
+        "/opt/newsnow/shared/sources.json",
+        "/opt/newsnow/shared/pre-sources.ts",
         "/opt/laizheli/shared/sources.json",
         "/opt/laizheli/shared/pre-sources.ts",
     ]

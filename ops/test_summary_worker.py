@@ -52,6 +52,12 @@ class UrlPolicyTest(unittest.TestCase):
             self.assertEqual(cm.exception.reason, reason)
         return cm.exception
 
+    def test_default_registry_paths_include_production_shared(self):
+        with patch.dict(os.environ, {"SUMMARY_SOURCES_JSON": ""}):
+            paths = worker._registry_paths()
+        self.assertIn("/opt/newsnow/shared/sources.json", paths)
+        self.assertIn("/opt/newsnow/shared/pre-sources.ts", paths)
+
     @contextmanager
     def resolve_to(self, *addresses):
         with patch.object(worker, "_resolve", return_value=list(addresses)):

@@ -41,6 +41,6 @@ journalctl -u sensing-translate.service -f  # 查看进度
 - 重定向默认最多 3 跳；抓取超时默认 25s、HTML 最大 3 MiB。
 - “原文摘录”默认最多存 1200 字符（`SUMMARY_STORE_ARTICLE_CHARS`，设为 `0` 则不存原文）。旧版本摘要会自动失效并按需重新生成。
 
-worker 相关环境变量：`SUMMARY_SOURCES_JSON`（默认自动读取同仓库 `../shared/sources.json` 与 `../shared/pre-sources.ts`；生产 `/opt/newsnow/ops` 对应 `/opt/newsnow/shared`，也可显式指定逗号分隔的注册表文件；`/opt/laizheli` 仅兼容旧部署）、`SUMMARY_ALLOWED_HOSTS`、`SUMMARY_ALLOW_ANY_PUBLIC_URL`、`SUMMARY_ALLOWED_PORTS`、`SUMMARY_MAX_URL_LENGTH`、`SUMMARY_MAX_REDIRECTS`、`SUMMARY_FETCH_TIMEOUT`、`SUMMARY_MAX_HTML_BYTES`、`SUMMARY_STORE_ARTICLE_CHARS`。Node API 其余同名环境变量生效（注册表已编译进服务，无需 `SUMMARY_SOURCES_JSON`）。
+worker 相关环境变量：`SUMMARY_SOURCES_JSON`（默认自动读取同仓库 `../shared/sources.json` 与 `../shared/pre-sources.ts`、内置 `/opt/newsnow/shared/...`；生产 worker 常位于 `/opt/newsnow-data`，其 `../shared` 会落到 `/opt/shared`，所以内置生产路径很重要，也可显式指定逗号分隔的注册表文件；`/opt/laizheli` 仅兼容旧部署）、`SUMMARY_ALLOWED_HOSTS`、`SUMMARY_ALLOW_ANY_PUBLIC_URL`、`SUMMARY_ALLOWED_PORTS`、`SUMMARY_MAX_URL_LENGTH`、`SUMMARY_MAX_REDIRECTS`、`SUMMARY_FETCH_TIMEOUT`、`SUMMARY_MAX_HTML_BYTES`、`SUMMARY_STORE_ARTICLE_CHARS`。Node API 其余同名环境变量生效（注册表已编译进服务，无需 `SUMMARY_SOURCES_JSON`）。
 
 拒绝会写日志 `summary url rejected: reason=... host=... hash=...`（只记 hash，不记录完整 URL/query/userinfo），可接入告警排查。
