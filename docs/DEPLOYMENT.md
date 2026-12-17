@@ -143,6 +143,12 @@ docker run --rm --network none -v "$newvol:/data" -v "$setdir:/backup:ro" \
 
 不要在服务运行中直接覆盖现网 `newsnow_data`/`/opt/newsnow-data`；保留旧 volume 和旧数据目录，以便切换失败时立即回切。
 
+## 4.1 访问日志/告警/翻译标记（P0-4 补充）
+
+- **Caddy 访问日志**：`caddy/Caddyfile` 已加入三站点 JSON 访问日志（`/var/log/caddy/access-{main,sensing,api}.log`）；`format filter` 掩码 `remote_ip`/`client_ip`（IPv4 /24、IPv6 /64）、对 Cookie 做 SHA-256 截断、删除 Authorization、删除 `token` 查询参数；Caddy 内置 `roll_size 100MiB`/`roll_keep 5`。修改前备份 `/etc/caddy/Caddyfile`，`caddy validate` 后 `systemctl reload caddy`；用带 `Cookie`/`Authorization`/`?token=` 的请求验证日志不泄露明文。
+- **翻译运行标记**：`ops/sensing-translate.service` 增加 `ExecStartPost=/usr/bin/touch /opt/newsnow-data/sensing-i18n/.last_run`；`newsnow-monitoring.sh` 优先检查 `.last_run` 年龄，标记缺失/无效时回退到最新 JSON mtime 并告警。这样“缓存已最新但不重写文件”不会误报 stale；测试 59 项覆盖 fallback/marker stale。
+- **告警插件**：`/usr/local/bin/laizheli-alert` 写 `/var/log/laizheli-alerts.log`，可选 `LAZHEILI_ALERT_WEBHOOK_URL` 发送 JSON；在 `/etc/newsnow-ops.env`/`/etc/sensing-ops.env`（0600）设 `ALERT_CMD='/usr/local/bin/laizheli-alert'`。真实外部渠道的 URL/token 只放环境文件，不提交 Git；用临时日志做一次强制失败测试。
+
 ## 5. RPO / RTO 与告警验收
 
 - 默认每日 03:30 备份，`BACKUP_KEEP=14`：NewsNow 文件/数据/volume 的 RPO ≤ 24h（监控阈值 26h 留余量），RTO 目标 ≤ 1–2h（以实际恢复演练为准）。需要更短 RPO 可把 `newsnow-backup.timer` 调为每小时并提高 `BACKUP_KEEP`/异地频率。
@@ -160,5 +166,5 @@ docker run --rm --network none -v "$newvol:/data" -v "$setdir:/backup:ro" \
 - 不要把备份、SQLite 数据库、`.env`/密钥、`/etc/newsnow-ops.env` 中的真实值提交到 Git；`EXTRA_INCLUDE_SECRETS=1` 仅在备份目的地加密/离线时使用，并注意日志告警中不要泄露消息内容以外的敏感信息。
 - 备份默认不加密、不自动上传；异地/加密通过 `OFFSITE_CMD` 实现（如 rclone crypt/age/restic），失败会告警并跳过轮转。
 - SQLite 在线备份需要临时镜像可用（默认 `python:3.12-alpine`，可用 `VOLUME_HELPER_IMAGE` 覆盖为本地 python3+sqlite3 镜像）；只读挂载下极少数 WAL 场景可能无法在线打开，此时任务失败告警而不会退化为复制活跃 DB 文件。
-- 监控只检查显式 URL，默认不扫描任何内部/公网地址；容器检查依赖 `COMPOSE_CMD` 指向生产 compose 文件；翻译缓存鲜度按最新 `sensing-i18n/*.json` mtime 判断，内容长期不变时不会刷新 mtime，可按需调大 `TRANSLATION_MAX_AGE_HOURS`。
-- 不包含日志轮转与自动生产恢复；日志/告警命令与异地命令由部署环境配置。
+- 监控只检查显式 URL，默认不扫描任何内部/公网地址；容器检查依赖 `COMPOSE_CMD` 指向生产 compose 文件；翻译缓存优先看 `sensing-i18n/.last_run`（服务成功运行时更新）的年龄，标记缺失/无效时回退到最新 JSON mtime 并告警，内容长期不变时不会因 mtime 误报 stale，可按需调大 `TRANSLATION_MAX_AGE_HOURS`。
+- 不包含备份/监控日志轮转与自动生产恢复；Caddy 访问日志由 Caddy 内置 roll 处理，日志/告警命令与异地命令由部署环境配置。

@@ -314,7 +314,7 @@ check_manifest_value() {
 }
 
 refresh_case_files() {
-  touch "$CASE/data/digest.json" "$CASE/data/sensing-i18n/events.json"
+  touch "$CASE/data/digest.json" "$CASE/data/sensing-i18n/events.json" "$CASE/data/sensing-i18n/.last_run"
 }
 
 FAKE_DOCKER="$TMP_ROOT/fake-docker"
@@ -578,6 +578,12 @@ assert_contains "$CASE/monitor.log" "OK: all monitoring checks passed"
 assert_not_exists "$CASE/alerts.log"
 
 rm -f "$CASE/alerts.log"
+mv "$CASE/data/sensing-i18n/.last_run" "$CASE/last_run.saved"
+must_succeed "monitoring falls back to file mtime when marker missing" "$MONITOR_BIN"
+assert_contains "$CASE_LOG" "falling back to file mtime"
+mv "$CASE/last_run.saved" "$CASE/data/sensing-i18n/.last_run"
+
+rm -f "$CASE/alerts.log"
 must_fail "monitoring detects unhealthy container" env FAKE_CONTAINER_HEALTH=unhealthy LOCAL_URLS="$BASE_URL/ok" "$MONITOR_BIN"
 assert_contains "$CASE/alerts.log" "failure|"
 assert_contains "$CASE_LOG" "health=unhealthy"
@@ -613,7 +619,7 @@ printf '{"updated":1,"items":[]}\n' >"$CASE/data/digest.json"
 refresh_case_files
 
 rm -f "$CASE/alerts.log"
-touch -d '5 hours ago' "$CASE/data/sensing-i18n/events.json"
+touch -d '5 hours ago' "$CASE/data/sensing-i18n/.last_run"
 must_fail "monitoring detects stale translation cache" "$MONITOR_BIN"
 assert_contains "$CASE_LOG" "translation cache is stale"
 refresh_case_files

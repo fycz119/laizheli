@@ -78,13 +78,19 @@ worker 相关环境变量：`SUMMARY_SOURCES_JSON`（默认自动读取同仓库
 | `PUBLIC_URLS` / `LOCAL_URLS` | 空 | 只检查显式列出的 URL，不主动扫描内部地址；默认不检查任何 URL |
 | `MONITOR_SERVICES` | `newsnow` | `docker compose ps -q` + `docker inspect` 检查服务容器 running/health |
 | `DIGEST_MAX_AGE_HOURS` | `2` | `digest.json` mtime 鲜度 + JSON 结构校验 |
-| `TRANSLATION_MAX_AGE_HOURS` | `4` | `sensing-i18n/*.json` 最新 mtime 鲜度 + JSON 校验（缓存无内容变化时不会重写，安静时段可调大） |
+| `TRANSLATION_MAX_AGE_HOURS` | `4` | `sensing-i18n/*.json` JSON 校验；优先看 `sensing-i18n/.last_run`（`sensing-translate.service` 的 `ExecStartPost` 每次成功运行更新）年龄，标记缺失/无效时回退到最新 JSON mtime 并告警（缓存无内容变化时不会重写，不会误报） |
 | `SQLITE_CORE_TABLES` | `cache` | 校验时要求存在的核心表（表名来自代码 `server/database/cache.ts`；若启用登录/用户表可设 `cache user`，不存在的表不要写） |
 | `DISK_PATHS` / `DISK_MIN_FREE_MB` | `/ $BACKUP_DIR` / `1024` | 监控磁盘剩余空间 |
 | `LOG_FILE` / `MONITOR_LOG_FILE` | `/var/log/newsnow-backup.log` / `/var/log/newsnow-monitoring.log` | 脚本同时写 stdout，systemd 下进入 journal；`DRY_RUN=1` 不写日志/锁/备份 |
 | `LOCK_FILE` | `/run/lock/newsnow-backup.lock` | `flock -n` 防并发 |
 
 备份集合文件名：`newsnow-data.tar.gz`、`newsnow-src.tar.gz`、`newsnow-volume.tar.gz`（未 `SKIP_VOLUME=1` 时）、`newsnow-config.tar.gz`（配置了 `CONFIG_PATHS` 时）、`manifest.txt`、`SHA256SUMS`。所有文件在临时目录完成打包、`tar -tzf`、SHA-256 校验后才原子发布，失败不会留下半个集合、也不会删除旧备份。
+
+### 访问日志/告警/翻译标记（P0-4 补充）
+
+- **Caddy 访问日志**：`caddy/Caddyfile` 已加入三站点 JSON 访问日志（`/var/log/caddy/access-{main,sensing,api}.log`）；`format filter` 对 `request>remote_ip`/`request>client_ip` 做 `/24`（IPv4）/`/64`（IPv6）掩码，对 Cookie 做 SHA-256 截断、删除 Authorization、删除 `token` 查询参数；Caddy 内置 `roll_size 100MiB`/`roll_keep 5`，不依赖 logrotate。修改后备份旧文件、`caddy validate`、`systemctl reload caddy`；用带 `Cookie`/`Authorization`/`?token=` 的请求验证日志不泄露明文。
+- **翻译运行标记**：`ops/sensing-translate.service` 增加 `ExecStartPost=/usr/bin/touch /opt/newsnow-data/sensing-i18n/.last_run`；`newsnow-monitoring.sh` 优先检查 `.last_run` 年龄，标记缺失/无效时回退到最新 JSON mtime 并告警；这样“缓存已最新但不重写文件”不会再被误报为 stale，测试 59 项覆盖 fallback/marker stale。
+- **告警插件**：`/usr/local/bin/laizheli-alert` 把 `success/failure` 写到 `/var/log/laizheli-alerts.log`，可选 `LAZHEILI_ALERT_WEBHOOK_URL` 发送 JSON；在 `/etc/newsnow-ops.env`/`/etc/sensing-ops.env`（0600）设 `ALERT_CMD='/usr/local/bin/laizheli-alert'`。真实外部渠道（Telegram/邮件/Webhook）的 URL/token 只放环境文件，不提交 Git；用临时日志做一次强制失败测试，确认调用。
 
 ### VPS 安装命令（示例路径，按实际环境调整）
 

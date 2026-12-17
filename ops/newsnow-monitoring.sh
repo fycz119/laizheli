@@ -22,6 +22,7 @@ DIGEST_FILE="${DIGEST_FILE:-$DATA_DIR/digest.json}"
 DIGEST_MAX_AGE_HOURS="${DIGEST_MAX_AGE_HOURS:-2}"
 TRANSLATION_DIR="${TRANSLATION_DIR:-$DATA_DIR/sensing-i18n}"
 TRANSLATION_MAX_AGE_HOURS="${TRANSLATION_MAX_AGE_HOURS:-4}"
+TRANSLATION_LAST_RUN="${TRANSLATION_LAST_RUN:-$TRANSLATION_DIR/.last_run}"
 DISK_PATHS="${DISK_PATHS:-/ $BACKUP_DIR}"
 DISK_MIN_FREE_MB="${DISK_MIN_FREE_MB:-1024}"
 DOCKER_CMD="${DOCKER_CMD:-docker}"
@@ -222,7 +223,7 @@ PY
 
 check_translation() {
   local -a files=()
-  local file mtime newest=0 newest_file="" age_hours
+  local file mtime newest=0 newest_file="" age_hours last_run_epoch=0 last_run_valid=0
   if [[ ! -d "$TRANSLATION_DIR" ]]; then
     record_failure "translation cache directory missing: $TRANSLATION_DIR"
     return 0
@@ -262,10 +263,25 @@ PY
       newest_file="$file"
     fi
   done
-  if ((newest > 0)); then
-    age_hours="$(awk -v s="$(( $(date +%s) - newest ))" 'BEGIN { if (s < 0) s = 0; printf "%.2f", s / 3600 }')"
-    log "translation files=${#files[@]} newest=$newest_file age_hours=$age_hours max_hours=$TRANSLATION_MAX_AGE_HOURS"
-    check_age "translation cache" "$newest" "$TRANSLATION_MAX_AGE_HOURS" || true
+  if [[ -f "$TRANSLATION_LAST_RUN" ]]; then
+    if last_run_epoch="$(stat -c %Y -- "$TRANSLATION_LAST_RUN" 2>/dev/null)" && [[ "$last_run_epoch" =~ ^[0-9]+$ ]]; then
+      last_run_valid=1
+      age_hours="$(awk -v s="$(( $(date +%s) - last_run_epoch ))" 'BEGIN { if (s < 0) s = 0; printf "%.2f", s / 3600 }')"
+      log "translation last_run=$TRANSLATION_LAST_RUN age_hours=$age_hours max_hours=$TRANSLATION_MAX_AGE_HOURS"
+      check_age "translation cache" "$last_run_epoch" "$TRANSLATION_MAX_AGE_HOURS" || true
+    else
+      log "WARN: translation last run marker invalid: $TRANSLATION_LAST_RUN; falling back to file mtime"
+    fi
+  else
+    log "WARN: translation last run marker missing: $TRANSLATION_LAST_RUN; falling back to file mtime"
+  fi
+
+  if ((last_run_valid == 0)); then
+    if ((newest > 0)); then
+      age_hours="$(awk -v s="$(( $(date +%s) - newest ))" 'BEGIN { if (s < 0) s = 0; printf "%.2f", s / 3600 }')"
+      log "translation files=${#files[@]} newest=$newest_file age_hours=$age_hours max_hours=$TRANSLATION_MAX_AGE_HOURS"
+      check_age "translation cache" "$newest" "$TRANSLATION_MAX_AGE_HOURS" || true
+    fi
   fi
 }
 

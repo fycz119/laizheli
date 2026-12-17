@@ -1,0 +1,142 @@
+laizheli.cloud, www.laizheli.cloud {
+	log {
+		output file /var/log/caddy/access-main.log {
+			roll_size 100MiB
+			roll_keep 5
+		}
+		format filter {
+			wrap json
+			fields {
+				request>remote_ip ip_mask {
+					ipv4 24
+					ipv6 64
+				}
+				request>client_ip ip_mask {
+					ipv4 24
+					ipv6 64
+				}
+				request>headers>Cookie hash
+				request>headers>Authorization delete
+				request>uri query {
+					delete token
+				}
+			}
+		}
+	}
+	reverse_proxy 127.0.0.1:4444
+}
+
+sensing.laizheli.cloud {
+	encode zstd gzip
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+	}
+	log {
+		output file /var/log/caddy/access-sensing.log {
+			roll_size 100MiB
+			roll_keep 5
+		}
+		format filter {
+			wrap json
+			fields {
+				request>remote_ip ip_mask {
+					ipv4 24
+					ipv6 64
+				}
+				request>client_ip ip_mask {
+					ipv4 24
+					ipv6 64
+				}
+				request>headers>Cookie hash
+				request>headers>Authorization delete
+				request>uri query {
+					delete token
+				}
+			}
+		}
+	}
+	reverse_proxy 127.0.0.1:3000
+}
+
+api.sensing.laizheli.cloud {
+	encode zstd gzip
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+	}
+	log {
+		output file /var/log/caddy/access-api.log {
+			roll_size 100MiB
+			roll_keep 5
+		}
+		format filter {
+			wrap json
+			fields {
+				request>remote_ip ip_mask {
+					ipv4 24
+					ipv6 64
+				}
+				request>client_ip ip_mask {
+					ipv4 24
+					ipv6 64
+				}
+				request>headers>Cookie hash
+				request>headers>Authorization delete
+				request>uri query {
+					delete token
+				}
+			}
+		}
+	}
+	handle /api/public/overview* {
+		reverse_proxy 127.0.0.1:8000
+	}
+	handle /api/public/briefings* {
+		reverse_proxy 127.0.0.1:8000
+	}
+	handle /api/public/events* {
+		reverse_proxy 127.0.0.1:8000
+	}
+	handle /api/public/trends* {
+		reverse_proxy 127.0.0.1:8000
+	}
+	handle /api/public/startups* {
+		reverse_proxy 127.0.0.1:8000
+	}
+	handle /api/public/opportunities* {
+		reverse_proxy 127.0.0.1:8000
+	}
+	handle /api/public/research* {
+		reverse_proxy 127.0.0.1:8000
+	}
+	handle /docs {
+		respond 404
+	}
+	handle /docs/* {
+		respond 404
+	}
+	handle /redoc {
+		respond 404
+	}
+	handle /redoc/* {
+		respond 404
+	}
+	handle /openapi.json {
+		respond 404
+	}
+	handle /api/public/* {
+		respond 404
+	}
+	# Read-only public API edge: only the seven whitelisted paths proxy.
+	# Everything else (admin/auth/docs/health/unknown) is intentionally 404.
+	handle {
+		respond 404
+	}
+}

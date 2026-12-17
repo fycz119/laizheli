@@ -6,5 +6,6 @@ Wants=network-online.target
 [Service]
 Type=oneshot
 ExecStart=/usr/bin/python3 /opt/newsnow-data/sensing_translate.py
+ExecStartPost=/usr/bin/touch /opt/newsnow-data/sensing-i18n/.last_run
 Nice=10
 TimeoutStartSec=3600
