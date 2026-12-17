@@ -2,7 +2,11 @@
 export default defineEventHandler(async (event) => {
   const body = await readBody(event).catch(() => ({}))
   const url = String(body?.url ?? "")
-  if (!isValidNewsURL(url)) throw createError({ statusCode: 400, message: "invalid url" })
+  const valid = await validateSummaryURL(url)
+  if (!valid.ok) {
+    logger.warn(`summary url rejected: reason=${valid.reason} host=${valid.host || "-"} hash=${summaryUrlLogId(url)}`)
+    throw createError({ statusCode: 400, message: "invalid url" })
+  }
 
   if (hasPendingSummary(url)) return { status: "pending" }
 

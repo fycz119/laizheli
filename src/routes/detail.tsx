@@ -194,7 +194,7 @@ function DetailComponent() {
 
       {state === "ready" && !!data?.article && (
         <details className="rounded-2xl border border-neutral-400/20 p-5">
-          <summary className="cursor-pointer font-bold text-sm op-80">原文摘录（自动提取）</summary>
+          <summary className="cursor-pointer font-bold text-sm op-80">原文摘录（自动提取，节选）</summary>
           <div className="whitespace-pre-wrap text-sm op-75 mt-3 max-h-96 overflow-y-auto">
             {data.article}
           </div>
