@@ -1,7 +1,11 @@
 // GET /api/summary?url=... -> ready | pending | failed | none（懒汉式：只查询，不触发）
-export default defineEventHandler((event) => {
+export default defineEventHandler(async (event) => {
   const url = String(getQuery(event).url ?? "")
-  if (!isValidNewsURL(url)) throw createError({ statusCode: 400, message: "invalid url" })
+  const valid = await validateSummaryURL(url)
+  if (!valid.ok) {
+    logger.warn(`summary url rejected: reason=${valid.reason} host=${valid.host || "-"} hash=${summaryUrlLogId(url)}`)
+    throw createError({ statusCode: 400, message: "invalid url" })
+  }
 
   const s = readSummary(url)
   if (isCurrentSummary(s)) return { status: "ready", summary: s }
