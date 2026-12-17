@@ -407,15 +407,29 @@ def run_kilo(prompt):
     return r.stdout or ""
 
 
+def _extract_summary_json(text):
+    """Return the first JSON object that looks like a summary.
+
+    Models often emit a JSON object followed by trailing text or another JSON
+    value. json.loads on the whole output fails with "Extra data"; raw_decode
+    at the first object avoids that, and scanning handles preamble objects.
+    """
+    dec = json.JSONDecoder()
+    idx = text.find("{")
+    while idx != -1:
+        try:
+            obj, _ = dec.raw_decode(text[idx:])
+        except ValueError:
+            idx = text.find("{", idx + 1)
+            continue
+        if isinstance(obj, dict) and any(k in obj for k in ("tldr", "points", "impact", "deepdive")):
+            return obj
+        idx = text.find("{", idx + 1)
+    raise ValueError(f"no summary JSON in kilo output: {text[-200:]}")
+
+
 def parse_summary(text):
-    m = re.search(r"```(?:json)?\s*(\{.*?\})\s*```", text, re.S)
-    raw = m.group(1) if m else None
-    if raw is None:
-        s, e = text.find("{"), text.rfind("}")
-        if s == -1 or e <= s:
-            raise ValueError(f"no JSON in kilo output: {text[-200:]}")
-        raw = text[s:e + 1]
-    d = json.loads(raw)
+    d = _extract_summary_json(text)
     tldr = str(d.get("tldr") or "").strip()
     points = [str(p).strip() for p in (d.get("points") or []) if str(p).strip()][:5]
     impact = str(d.get("impact") or "").strip()

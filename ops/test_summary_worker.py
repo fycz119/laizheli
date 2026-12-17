@@ -58,6 +58,22 @@ class UrlPolicyTest(unittest.TestCase):
         self.assertIn("/opt/newsnow/shared/sources.json", paths)
         self.assertIn("/opt/newsnow/shared/pre-sources.ts", paths)
 
+    def test_parse_summary_ignores_trailing_data(self):
+        text = '{"tldr":"x","points":["a"],"impact":"i","deepdive":[{"point":"p","detail":"d"}]}\n{"extra":1}'
+        tldr, points, impact, deepdive = worker.parse_summary(text)
+        self.assertEqual(tldr, "x")
+        self.assertEqual(points, ["a"])
+        self.assertEqual(impact, "i")
+        self.assertEqual(len(deepdive), 1)
+
+    def test_parse_summary_skips_preamble_json(self):
+        text = '{"note":"preamble"}\n```json\n{"tldr":"y","points":["b"],"impact":"j","deepdive":[]}\n```'
+        tldr, points, impact, deepdive = worker.parse_summary(text)
+        self.assertEqual(tldr, "y")
+        self.assertEqual(points, ["b"])
+        self.assertEqual(impact, "j")
+        self.assertEqual(deepdive, [])
+
     @contextmanager
     def resolve_to(self, *addresses):
         with patch.object(worker, "_resolve", return_value=list(addresses)):
