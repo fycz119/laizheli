@@ -12,18 +12,31 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 404, message: "not found" })
 
   const query = getQuery(event)
+  let data: any
   try {
-    const data = await $fetch(`${SENSING_API_BASE}/api/public/${path}`, {
+    data = await $fetch(`${SENSING_API_BASE}/api/public/${path}`, {
       query,
       timeout: 20000,
       headers: { accept: "application/json" },
     })
-    setHeader(event, "cache-control", "public, max-age=60, stale-while-revalidate=300")
-    return data
   } catch (err: any) {
     throw createError({
       statusCode: err?.statusCode || 502,
       message: err?.data?.detail || err?.message || "sensing upstream error",
     })
   }
+
+  setHeader(event, "cache-control", "public, max-age=60, stale-while-revalidate=300")
+  if (path === "overview")
+    return data
+
+  const [kind, id] = path.split("/")
+  const translations = readSensingI18n(kind)
+  if (Array.isArray(data))
+    return data.map(item => applySensingI18n(item, translations[item?.id]))
+  if (kind === "events" && data?.event)
+    return { ...data, event: applySensingI18n(data.event, translations[id]) }
+  if (id)
+    return applySensingI18n(data, translations[id])
+  return data
 })

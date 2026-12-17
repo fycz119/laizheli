@@ -1,0 +1,10 @@
+[Unit]
+Description=Sensing intelligence Chinese translation worker
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 /opt/newsnow-data/sensing_translate.py
+Nice=10
+TimeoutStartSec=3600

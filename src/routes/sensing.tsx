@@ -16,6 +16,53 @@ const TABS: { id: TabID, name: string, icon: string }[] = [
   { id: "research", name: "深度研究", icon: "i-ph:books-duotone" },
 ]
 
+const KIND_LABEL: Record<string, string> = {
+  daily_global: "全球科技日报",
+  daily_ai: "AI 研究日报",
+  daily_startup: "创业情报日报",
+  weekly_trends: "趋势周报",
+  weekly_opportunities: "机会周报",
+}
+
+const EVENT_TYPE_LABEL: Record<string, string> = {
+  research: "研究",
+  development: "开发",
+  open_source_release: "开源发布",
+  funding: "融资",
+  launch: "发布",
+  acquisition: "收购",
+}
+
+const CLASS_LABEL: Record<string, string> = {
+  emerging: "新兴",
+  growing: "增长",
+  established: "成熟",
+  declining: "下降",
+  spike: "爆发",
+  stable: "稳定",
+  insufficient_data: "数据不足",
+}
+
+const SIGNAL_LABEL: Record<string, string> = {
+  funding: "融资",
+  launch: "发布",
+  acquisition: "收购",
+}
+
+const OPP_TYPE_LABEL: Record<string, string> = {
+  technology_gap: "技术缺口",
+  market_gap: "市场缺口",
+  evidence_backed: "证据支持",
+}
+
+function zh(obj: any, key: string) {
+  return obj?.[`${key}_zh`] || obj?.[key] || ""
+}
+
+function hasZh(obj: any) {
+  return !!obj && Object.keys(obj).some(k => k.endsWith("_zh") && obj[k])
+}
+
 interface Overview {
   counts: Record<string, number>
   latest: Record<string, string | null>
@@ -249,14 +296,14 @@ function DetailView({ tab, detail, onBack }: { tab: TabID, detail: any, onBack: 
         <SectionCard>
           <div className="flex flex-wrap items-center gap-2">
             <Badge>{event.category || "event"}</Badge>
-            <Badge>{event.event_type || "—"}</Badge>
+            <Badge>{EVENT_TYPE_LABEL[event.event_type] || event.event_type || "—"}</Badge>
             <span className="text-xs op-60">
               重要度
               {Math.round(event.importance_score ?? 0)}
             </span>
           </div>
-          <h2 className="text-xl font-bold mt-2">{event.title}</h2>
-          <p className="text-sm op-75 mt-2 whitespace-pre-wrap">{event.summary || "暂无摘要"}</p>
+          <h2 className="text-xl font-bold mt-2">{zh(event, "title")}</h2>
+          <p className="text-sm op-75 mt-2 whitespace-pre-wrap">{zh(event, "summary") || "暂无摘要"}</p>
           <p className="text-xs op-50 mt-3">
             首次发现
             {" "}
@@ -305,19 +352,21 @@ function DetailView({ tab, detail, onBack }: { tab: TabID, detail: any, onBack: 
     )
   }
 
-  const title = detail.title || detail.question || "详情"
-  const markdown = detail.markdown || ""
+  const title = zh(detail, "title") || zh(detail, "question") || "详情"
+  const question = zh(detail, "question")
+  const markdown = zh(detail, "markdown") || ""
   return (
     <div className="flex flex-col gap-4">
       <BackButton onBack={onBack} />
       <SectionCard>
         <div className="flex flex-wrap items-center gap-2">
-          <Badge>{tab === "briefings" ? (detail.kind || "briefing") : (detail.mode || "research")}</Badge>
+          <Badge>{tab === "briefings" ? (KIND_LABEL[detail.kind] || detail.kind || "简报") : (detail.mode || "研究")}</Badge>
+          {hasZh(detail) && <Badge>AI 中文</Badge>}
           <span className="text-xs op-60">{fmtDate(detail.created_at || detail.finished_at)}</span>
         </div>
         <h2 className="text-xl font-bold mt-2">{title}</h2>
-        {detail.question && detail.question !== title && (
-          <p className="text-sm op-70 mt-2">{detail.question}</p>
+        {question && question !== title && (
+          <p className="text-sm op-70 mt-2">{question}</p>
         )}
         {detail.reference_count != null && (
           <p className="text-xs op-50 mt-2">
@@ -376,10 +425,11 @@ function ListView({ tab, list, onOpen }: { tab: TabID, list: any[], onOpen: (ite
             className="text-left rounded-2xl border border-primary/15 bg-primary/5 p-4 hover:border-primary/40 transition-colors cursor-pointer"
           >
             <div className="flex flex-wrap items-center gap-2">
-              <Badge>{item.kind}</Badge>
+              <Badge>{KIND_LABEL[item.kind] || item.kind}</Badge>
+              {hasZh(item) && <Badge>AI 中文</Badge>}
               <span className="text-xs op-50">{item.generation_method}</span>
             </div>
-            <p className="font-bold mt-2">{item.title}</p>
+            <p className="font-bold mt-2">{zh(item, "title")}</p>
             <p className="text-xs op-60 mt-2">
               {fmtDay(item.period_start)}
               {" "}
@@ -408,14 +458,14 @@ function ListView({ tab, list, onOpen }: { tab: TabID, list: any[], onOpen: (ite
           >
             <div className="flex flex-wrap items-center gap-2">
               <Badge>{item.category}</Badge>
-              <Badge>{item.event_type}</Badge>
+              <Badge>{EVENT_TYPE_LABEL[item.event_type] || item.event_type}</Badge>
               <span className="text-xs op-50">
                 重要度
                 {Math.round(item.importance_score ?? 0)}
               </span>
             </div>
-            <p className="font-bold mt-2">{item.title}</p>
-            {item.summary && <p className="text-sm op-70 mt-1 line-clamp-3">{item.summary}</p>}
+            <p className="font-bold mt-2">{zh(item, "title")}</p>
+            {zh(item, "summary") && <p className="text-sm op-70 mt-1 line-clamp-3">{zh(item, "summary")}</p>}
             <p className="text-xs op-50 mt-2">{fmtDate(item.last_updated_at)}</p>
           </button>
         ))}
@@ -429,9 +479,9 @@ function ListView({ tab, list, onOpen }: { tab: TabID, list: any[], onOpen: (ite
         {list.map(item => (
           <SectionCard key={item.id} className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <p className="font-bold">{item.topic}</p>
+              <p className="font-bold">{zh(item, "topic")}</p>
               <p className="text-xs op-60 mt-1">
-                {item.classification}
+                {CLASS_LABEL[item.classification] || item.classification}
                 {" "}
                 · z=
                 {Number(item.z_score ?? 0).toFixed(2)}
@@ -442,7 +492,9 @@ function ListView({ tab, list, onOpen }: { tab: TabID, list: any[], onOpen: (ite
                 · 事件
                 {item.event_count}
               </p>
-              {item.rationale && <p className="text-xs op-60 mt-1">{item.rationale}</p>}
+              {(zh(item, "rationale_text") || textValue(item.rationale)) && (
+                <p className="text-xs op-60 mt-1">{zh(item, "rationale_text") || textValue(item.rationale)}</p>
+              )}
             </div>
             <Badge>{fmtDay(item.snapshot_date)}</Badge>
           </SectionCard>
@@ -457,7 +509,7 @@ function ListView({ tab, list, onOpen }: { tab: TabID, list: any[], onOpen: (ite
         {list.map(item => (
           <SectionCard key={item.id}>
             <div className="flex flex-wrap items-center gap-2">
-              <Badge>{item.signal_type}</Badge>
+              <Badge>{SIGNAL_LABEL[item.signal_type] || item.signal_type}</Badge>
               {item.confidence != null && (
                 <span className="text-xs op-50">
                   置信度
@@ -465,9 +517,9 @@ function ListView({ tab, list, onOpen }: { tab: TabID, list: any[], onOpen: (ite
                 </span>
               )}
             </div>
-            <p className="font-bold mt-2">{item.company || item.product || "未命名"}</p>
-            {item.product && item.company && <p className="text-sm op-70">{item.product}</p>}
-            <p className="text-sm op-75 mt-2 line-clamp-4">{textValue(item.detail) || item.market || ""}</p>
+            <p className="font-bold mt-2">{item.company || zh(item, "product") || "未命名"}</p>
+            {item.product && item.company && <p className="text-sm op-70">{zh(item, "product")}</p>}
+            <p className="text-sm op-75 mt-2 line-clamp-4">{zh(item, "detail_text") || textValue(item.detail) || zh(item, "market") || item.market || ""}</p>
             {item.funding_amount_usd != null && (
               <p className="text-xs op-60 mt-2">
                 融资：$
@@ -487,15 +539,21 @@ function ListView({ tab, list, onOpen }: { tab: TabID, list: any[], onOpen: (ite
         {list.map(item => (
           <SectionCard key={item.id}>
             <div className="flex flex-wrap items-center gap-2">
-              <Badge>{item.opportunity_type}</Badge>
+              <Badge>{OPP_TYPE_LABEL[item.opportunity_type] || item.opportunity_type}</Badge>
               <span className="text-xs op-50">{item.generation_method}</span>
             </div>
-            <p className="font-bold mt-2">{item.title}</p>
-            <p className="text-sm op-75 mt-2 whitespace-pre-wrap">{textValue(item.description)}</p>
-            {item.risks && (
+            <p className="font-bold mt-2">{zh(item, "title")}</p>
+            <p className="text-sm op-75 mt-2 whitespace-pre-wrap">{zh(item, "description") || textValue(item.description)}</p>
+            {(zh(item, "risks_text") || textValue(item.risks)) && (
               <p className="text-xs op-60 mt-2">
                 风险：
-                {textValue(item.risks)}
+                {zh(item, "risks_text") || textValue(item.risks)}
+              </p>
+            )}
+            {(zh(item, "validation_text")) && (
+              <p className="text-xs op-60 mt-1">
+                验证实验：
+                {zh(item, "validation_text")}
               </p>
             )}
           </SectionCard>
@@ -521,8 +579,8 @@ function ListView({ tab, list, onOpen }: { tab: TabID, list: any[], onOpen: (ite
               条引用
             </span>
           </div>
-          <p className="font-bold mt-2">{item.title}</p>
-          <p className="text-sm op-70 mt-1">{item.question}</p>
+          <p className="font-bold mt-2">{zh(item, "title")}</p>
+          <p className="text-sm op-70 mt-1">{zh(item, "question")}</p>
           <p className="text-xs op-50 mt-2">{fmtDate(item.finished_at || item.created_at)}</p>
         </button>
       ))}
