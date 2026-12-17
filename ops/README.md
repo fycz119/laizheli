@@ -10,6 +10,9 @@
 | digest.py | /opt/newsnow-data/digest.py | 由 digest 脚本调用（Kilo CLI 打分，加权排序） |
 | summary_worker.py | /opt/newsnow-data/summary_worker.py | systemd 常驻：消费详情页 AI 总结任务队列 |
 | newsnow-summary.service | /etc/systemd/system/newsnow-summary.service | systemctl enable --now newsnow-summary |
+| sensing_translate.py | /opt/newsnow-data/sensing_translate.py | 由 sensing-translate.service 定时调用：把 Sensing 公开数据翻译为中文并缓存到 sensing-i18n/ |
+| sensing-translate.service | /etc/systemd/system/sensing-translate.service | systemd timer 每 2 小时触发一次（oneshot） |
+| sensing-translate.timer | /etc/systemd/system/sensing-translate.timer | systemctl enable --now sensing-translate.timer |
 
 crontab：
 ```
@@ -19,3 +22,11 @@ crontab：
 
 依赖：宿主机 nvm + Kilo CLI（免费模型）、/opt/newsnow-data/venv（trafilatura）。
 数据目录 /opt/newsnow-data 以 rw 挂载进容器 /usr/app/digest-data。
+
+Sensing 中文翻译：
+```
+systemctl enable --now sensing-translate.timer
+systemctl start sensing-translate.service   # 首次立即执行（可后台运行）
+journalctl -u sensing-translate.service -f  # 查看进度
+```
+翻译结果按类型写入 `/opt/newsnow-data/sensing-i18n/<kind>.json`，newsnow 的 `/api/sensing/*` 代理会自动把 `*_zh` 字段合并进响应；未翻译的条目自动回退英文原文。
