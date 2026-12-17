@@ -21,7 +21,7 @@ OUT = os.path.join(BASE, "sensing-i18n")
 CST = timezone(timedelta(hours=8))
 KILO_TIMEOUT = 300
 BRIEFING_LIMIT = int(os.environ.get("BRIEFING_LIMIT", "4"))
-EVENT_LIMIT = int(os.environ.get("EVENT_LIMIT", "60"))
+EVENT_LIMIT = int(os.environ.get("EVENT_LIMIT", "30"))
 TREND_LIMIT = int(os.environ.get("TREND_LIMIT", "20"))
 STARTUP_LIMIT = int(os.environ.get("STARTUP_LIMIT", "30"))
 OPPORTUNITY_LIMIT = int(os.environ.get("OPPORTUNITY_LIMIT", "20"))
